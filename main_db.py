@@ -72,52 +72,62 @@ def now_time():
     return time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
 
 def get_replies(session, driver_reply,driver_user, topic_obj):
-    reply_list = []
+    
     driver_reply.get(f"https://bbs.nga.cn/read.php?tid={topic_obj.tid}")
     
-    reply_elements = driver_reply.find_elements(By.XPATH, '//*[@class="forumbox postbox"]')
-    
-    for reply in reply_elements:
-        try:
-            post_id = reply.find_element(By.XPATH, './/*[starts-with(@id, "postcontainer")]/a[1]').get_attribute('id')
-            if post_id=='pid0Anchor':
-                post_id=topic_obj.tid+post_id
-            poster_href = reply.find_element(By.XPATH, './/*[starts-with(@id, "postauthor")]').get_attribute('href')
-            poster_id = poster_href.split('uid=')[1].split('&')[0] if 'uid=' in poster_href else ''
-            
-            content = reply.find_element(By.XPATH, './/*[starts-with(@id, "postcontent")]').text
-            recommendvalue = 0
-            if is_ElementExist(reply, './/span[contain(@class,"recommendvalue")]'):
-                recommendvalue = reply.find_element(By.XPATH, './/span[contain(@class,"recommendvalue")]').text
-            
-            post_time = reply.find_element(By.XPATH, './/*[starts-with(@id, "postdate")]').text
-            parent_rid = None
-            if is_ElementExist(reply, './/div[contains(@class, "quote")]'):
-                quote_link = reply.find_element(By.XPATH,'.//a[contains(@title, "打开链接")]')
-                parent_href = quote_link.get_attribute('href')
-                parent_rid = parent_href.split('pid=')[1].split('&')[0] if 'pid=' in parent_href else None
-            
-            reply_obj = Reply(
-                rid=post_id,
-                parent_rid=parent_rid,
-                content=content,
-                recommendvalue=recommendvalue,
-                post_time=post_time,
-                sampling_time=now_time()
-            )
-            if session:
-                try:
-                    session.add(reply_obj)
-                except Exception as e:
-                    print(f"保存回复数据失败: {e}")
-            if not session.query(User).filter_by(uid=poster_id).first():
-                reply_obj.user=get_user(session, driver_user, poster_id)
-            else:
-                reply_obj.user=session.query(User).filter_by(uid=poster_id).first()
-            reply_obj.topic=topic_obj
-
-        except:
-            continue
+    while 1:
+        if  is_ElementExist(driver_reply, '//a[@title="继续访问艾泽拉斯国家地理"]'):
+            skip_link = driver_reply.find_element(By.XPATH, '//a[@title="继续访问艾泽拉斯国家地理"]')
+            skip_link.click()
+            driver_reply.refresh()
+        reply_elements = driver_reply.find_elements(By.XPATH, '//*[@class="forumbox postbox"]')
+        
+        for reply in reply_elements:
+            try:
+                post_id = reply.find_element(By.XPATH, './/*[starts-with(@id, "postcontainer")]/a[1]').get_attribute('id')
+                if post_id=='pid0Anchor':
+                    post_id=topic_obj.tid+post_id
+                poster_href = reply.find_element(By.XPATH, './/*[starts-with(@id, "postauthor")]').get_attribute('href')
+                poster_id = poster_href.split('uid=')[1].split('&')[0] if 'uid=' in poster_href else ''
+                
+                content = reply.find_element(By.XPATH, './/*[starts-with(@id, "postcontent")]').text
+                recommendvalue = 0
+                if is_ElementExist(reply, './/span[contain(@class,"recommendvalue")]'):
+                    recommendvalue = reply.find_element(By.XPATH, './/span[contain(@class,"recommendvalue")]').text
+                
+                post_time = reply.find_element(By.XPATH, './/*[starts-with(@id, "postdate")]').text
+                parent_rid = None
+                if is_ElementExist(reply, './/div[contains(@class, "quote")]'):
+                    quote_link = reply.find_element(By.XPATH,'.//a[contains(@title, "打开链接")]')
+                    parent_href = quote_link.get_attribute('href')
+                    parent_rid = parent_href.split('pid=')[1].split('&')[0] if 'pid=' in parent_href else None
+                
+                reply_obj = Reply(
+                    rid=post_id,
+                    parent_rid=parent_rid,
+                    content=content,
+                    recommendvalue=recommendvalue,
+                    post_time=post_time,
+                    sampling_time=now_time()
+                )
+                if session:
+                    try:
+                        session.add(reply_obj)
+                    except Exception as e:
+                        print(f"保存回复数据失败: {e}")
+                if not session.query(User).filter_by(uid=poster_id).first():
+                    reply_obj.user=get_user(session, driver_user, poster_id)
+                else:
+                    reply_obj.user=session.query(User).filter_by(uid=poster_id).first()
+                reply_obj.topic=topic_obj
+            except Exception as e:
+                print(f"错误: {e}")
+        if is_ElementExist(driver_reply, '//a[@title="加载下一页"]'):
+            continue_link = driver_reply.find_element(By.XPATH, '//a[@title="加载下一页"]')
+            continue_link.click()
+            driver_reply.refresh()
+        else:
+            break
 
 def get_user(session, driver_user, uid):
     user_history_re_num = ''
@@ -152,8 +162,8 @@ def main(save_to_csv=True):
         save_to_csv = True
     
     try:
-        for i in range(1):
-            if not is_ElementExist(driver, '//a[@title="继续访问艾泽拉斯国家地理"]'):
+        while is_ElementExist(driver, '//a[@title="加载下一页"]'):
+            if  not is_ElementExist(driver, '//a[@title="继续访问艾泽拉斯国家地理"]'):
                 row_list = driver.find_elements(By.XPATH, '//*[@class="row1 topicrow"]')
                 row_list.extend(driver.find_elements(By.XPATH, '//*[@class="row2 topicrow"]'))
                 
@@ -208,10 +218,10 @@ def main(save_to_csv=True):
                 continue_link.click()
                 driver.refresh()
             else:
-                time.sleep(3)
                 skip_link = driver.find_element(By.XPATH, '//a[@title="继续访问艾泽拉斯国家地理"]')
                 skip_link.click()
-        
+    except Exception as e:
+        print(f"问题: {e}")  
     finally:
         if session:
             session.close()
