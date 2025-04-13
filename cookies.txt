@@ -1,0 +1,138 @@
+[
+  {
+    "domain": ".bbs.nga.cn",
+    "httpOnly": false,
+    "name": "HMACCOUNT",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "38487AA5BE90AF4D"
+  },
+  {
+    "domain": ".bbs.nga.cn",
+    "httpOnly": false,
+    "name": "Hm_lpvt_01c4614f24e14020e036f4c3597aa059",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "1744449998"
+  },
+  {
+    "domain": ".bbs.nga.cn",
+    "expiry": 1775985998,
+    "httpOnly": false,
+    "name": "Hm_lvt_01c4614f24e14020e036f4c3597aa059",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "1744449998"
+  },
+  {
+    "domain": ".bbs.nga.cn",
+    "httpOnly": false,
+    "name": "lastpath",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": true,
+    "value": "/"
+  },
+  {
+    "domain": ".nga.cn",
+    "expiry": 1747041994,
+    "httpOnly": true,
+    "name": "ngaPassportCid",
+    "path": "/",
+    "sameSite": "None",
+    "secure": true,
+    "value": "7dacf617d70481bf4822b56ea47c8906efe7c620"
+  },
+  {
+    "domain": ".nga.cn",
+    "expiry": 1747041994,
+    "httpOnly": false,
+    "name": "ngacn0comUserInfoCheck",
+    "path": "/",
+    "sameSite": "None",
+    "secure": true,
+    "value": "0d036292b9c7bd13f20b17f7f45aacd0"
+  },
+  {
+    "domain": ".bbs.nga.cn",
+    "httpOnly": false,
+    "name": "lastvisit",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": true,
+    "value": "1744449998"
+  },
+  {
+    "domain": ".nga.cn",
+    "expiry": 1747041994,
+    "httpOnly": false,
+    "name": "ngaPassportUrlencodedUname",
+    "path": "/",
+    "sameSite": "None",
+    "secure": true,
+    "value": "Szj20000622"
+  },
+  {
+    "domain": ".bbs.nga.cn",
+    "expiry": 1744453573,
+    "httpOnly": false,
+    "name": "HM_tbj",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "1evyp01%7C1z4.140"
+  },
+  {
+    "domain": ".nga.cn",
+    "expiry": 1747041994,
+    "httpOnly": false,
+    "name": "ngaPassportUid",
+    "path": "/",
+    "sameSite": "None",
+    "secure": true,
+    "value": "34474709"
+  },
+  {
+    "domain": ".bbs.nga.cn",
+    "expiry": 1775985997,
+    "httpOnly": false,
+    "name": "bbsmisccookies",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "%7B%22uisetting%22%3A%7B0%3A%22a%22%2C1%3A1744450297%7D%2C%22pv_count_for_insad%22%3A%7B0%3A1%2C1%3A1744477275%7D%2C%22insad_views%22%3A%7B0%3A0%2C1%3A1744477275%7D%7D"
+  },
+  {
+    "domain": ".nga.cn",
+    "expiry": 1747041994,
+    "httpOnly": false,
+    "name": "ngacn0comUserInfo",
+    "path": "/",
+    "sameSite": "None",
+    "secure": true,
+    "value": "Szj20000622%09Szj20000622%0939%0939%09%0910%09300%094%090%090%0961_0%2C-7_15"
+  },
+  {
+    "domain": ".bbs.nga.cn",
+    "expiry": 1744450187,
+    "httpOnly": false,
+    "name": "ngaPassportOid",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": true,
+    "value": "d14e7510bfefb9543ba0741c8b722285"
+  },
+  {
+    "domain": ".nga.cn",
+    "expiry": 1747041994,
+    "httpOnly": false,
+    "name": "ngacn0comInfoCheckTime",
+    "path": "/",
+    "sameSite": "None",
+    "secure": true,
+    "value": "1744449995"
+  }
+]
