@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Database
+*.db
+
+# Logs
+*.log
+
+# Cookies/sensitive data
+cookies.txt
