@@ -1,5 +1,5 @@
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 Base = declarative_base()
@@ -26,12 +26,16 @@ class Topic(Base):
     post_time = Column(String(50))
     re_num = Column(String(10))
     sampling_time = Column(String(50))
+    last_reply_date = Column(String(50))
     
     replies = relationship("Reply", back_populates="topic")
     poster = relationship("User", back_populates="topics")
 
 class Reply(Base):
     __tablename__ = 'reply'
+    __table_args__ = (
+        UniqueConstraint('rid', name='uq_reply_rid'),
+    )
     
     rid = Column(String(20), primary_key=True)
     tid = Column(String(20), ForeignKey('topic.tid'))

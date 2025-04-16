@@ -9,8 +9,12 @@ engine = create_engine(DATABASE_URL)
 
 # 创建所有表
 def init_db():
-    Base.metadata.create_all(engine)
-    print("数据库表创建成功")
+    try:
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+        print("数据库表重建成功")
+    except Exception as e:
+        print(f"数据库操作失败: {e}")
 
 if __name__ == "__main__":
     init_db()
