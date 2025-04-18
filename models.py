@@ -1,3 +1,4 @@
+# models.py
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
@@ -13,9 +14,6 @@ class User(Base):
     prestige = Column(String(20))
     reg_date = Column(String(50))
     history_re_num = Column(String(20))
-    
-    replies = relationship("Reply", back_populates="user")
-    topics = relationship("Topic", back_populates="poster")
 
 class Topic(Base):
     __tablename__ = 'topic'
@@ -27,9 +25,6 @@ class Topic(Base):
     re_num = Column(String(10))
     sampling_time = Column(String(50))
     last_reply_date = Column(String(50))
-    
-    replies = relationship("Reply", back_populates="topic")
-    poster = relationship("User", back_populates="topics")
 
 class Reply(Base):
     __tablename__ = 'reply'
@@ -46,7 +41,6 @@ class Reply(Base):
     post_time = Column(String(50))
     sampling_time = Column(String(50))
     
-    topic = relationship("Topic", back_populates="replies")
-    user = relationship("User", back_populates="replies")
-    parent = relationship("Reply", remote_side=[rid], back_populates="children")
-    children = relationship("Reply", back_populates="parent")
+    topic = relationship("Topic")
+    user = relationship("User")
+    parent = relationship("Reply", remote_side=[rid])

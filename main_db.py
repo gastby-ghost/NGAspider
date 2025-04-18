@@ -1,3 +1,4 @@
+# main_db.py
 """
 NGA论坛数据爬取主程序(数据库版本)
 
@@ -6,7 +7,6 @@ NGA论坛数据爬取主程序(数据库版本)
 2. 加载预先获取的登录cookies
 3. 爬取帖子列表和发帖人信息
 4. 将数据保存到SQLite数据库和CSV文件(可选)
-5. 实时统计爬取数据量
 """
 
 import time
@@ -15,17 +15,17 @@ import pandas as pd
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from models import Topic, Reply, User
-from db_utils import create_db_session, save_to_db
-from stats import StatsCollector, StatsDisplayThread
-
-# 初始化统计
-stats = StatsCollector()
-stats_thread = StatsDisplayThread(stats)
+from db_utils import create_db_session
+from selenium.webdriver.chrome.service import Service
 
 StopWords = '停用词库.txt'
-driver = webdriver.Chrome()
-driver_user = webdriver.Chrome()
-driver_reply = webdriver.Chrome()
+# 为每个实例分配不同端口
+service1 = Service(port=6040)
+service2 = Service(port=6052)
+service3 = Service(port=6064)
+driver = webdriver.Chrome(service=service1)
+driver_user = webdriver.Chrome(service=service2)
+driver_reply = webdriver.Chrome(service=service3)
 
 driver.get("https://bbs.nga.cn/thread.php?fid=-7")
 driver_user.get('https://bbs.nga.cn/nuke.php?func=ucp&uid=36587915')
@@ -76,14 +76,12 @@ def is_number(s):
 def now_time():
     return time.strftime("%Y-%m-%d-%H-%M-%S", time.localtime())
 
-def get_replies(session, driver_reply,driver_user, topic_obj):
+def get_replies(session, driver_reply,driver_user, tid):
     
-    driver_reply.get(f"https://bbs.nga.cn/read.php?tid={topic_obj.tid}")
+    driver_reply.get(f"https://bbs.nga.cn/read.php?tid={tid}")
     
     while 1:
         if  is_ElementExist(driver_reply, '//a[@title="继续访问艾泽拉斯国家地理"]'):
-            skip_link = driver_reply.find_element(By.XPATH, '//a[@title="继续访问艾泽拉斯国家地理"]')
-            skip_link.click()
             driver_reply.refresh()
         reply_elements = driver_reply.find_elements(By.XPATH, '//*[@class="forumbox postbox"]')
         
@@ -91,60 +89,56 @@ def get_replies(session, driver_reply,driver_user, topic_obj):
             try:
                 post_id = reply.find_element(By.XPATH, './/*[starts-with(@id, "postcontainer")]/a[1]').get_attribute('id')
                 if post_id=='pid0Anchor':
-                    post_id=topic_obj.tid+post_id
+                    post_id=tid+post_id
                 poster_href = reply.find_element(By.XPATH, './/*[starts-with(@id, "postauthor")]').get_attribute('href')
                 poster_id = poster_href.split('uid=')[1].split('&')[0] if 'uid=' in poster_href else ''
                 
                 content = reply.find_element(By.XPATH, './/*[starts-with(@id, "postcontent") '
                                                     'and string-length(translate(substring(@id, 12), "0123456789", "")) = 0]').text
                 recommendvalue = 0
-                if is_ElementExist(reply, '//span[contains(@class,"recommendvalue")]'):
-                    recommendvalue = reply.find_element(By.XPATH, '//span[contains(@class,"recommendvalue")]').text
+                if is_ElementExist(reply, './/span[contains(@class,"recommendvalue")]'):
+                    recommendvalue = reply.find_element(By.XPATH, './/span[contains(@class,"recommendvalue")]').text
                 
                 post_time = reply.find_element(By.XPATH, './/*[starts-with(@id, "postdate")]').text
                 parent_rid = None
                 if is_ElementExist(reply, './/div[contains(@class, "quote")]'):
-                    quote_link = reply.find_element(By.XPATH,'.//a[contains(@title, "打开链接")]')
-                    parent_href = quote_link.get_attribute('href')
-                    parent_rid = parent_href.split('pid=')[1].split('&')[0] if 'pid=' in parent_href else None
+                    if is_ElementExist(reply,'.//a[contains(@title, "打开链接")]'):
+                        quote_link = reply.find_element(By.XPATH,'.//a[contains(@title, "打开链接")]')
+                        parent_href = quote_link.get_attribute('href')
+                        parent_rid = parent_href.split('pid=')[1].split('&')[0] if 'pid=' in parent_href else None
+
                 
                 reply_obj = Reply(
                     rid=post_id,
+                    tid=tid,
                     parent_rid=parent_rid,
                     content=content,
                     recommendvalue=recommendvalue,
                     post_time=post_time,
+                    poster_id=poster_id,
                     sampling_time=now_time()
                 )
                 if session:
                     try:
                         # 使用merge()性能更高，自动处理重复记录
                         session.merge(reply_obj)
-                        reply_obj.topic=topic_obj
-                        stats.increment_replies()
-                        # 更新主题的最后回复时间
-                        if topic_obj.last_reply_date is None or post_time > topic_obj.last_reply_date:
-                            topic_obj.last_reply_date = post_time
                     except Exception as e:
                         print(f"保存回复数据失败: {e}")
                 if not session.query(User).filter_by(uid=poster_id).first():
                     try:
-                        reply_obj.user=get_user(session, driver_user, poster_id)
-                        stats.increment_users()
+                        reply_obj.poster_id=poster_id
+                        get_user(session, driver_user, poster_id)
                     except  Exception as e:
                         print(f"从网页获取用户错误: {e}")
-                else:
-                    try:
-                        reply_obj.user=session.query(User).filter_by(uid=poster_id).first()
-                    except  Exception as e:
-                        print(f"从数据库获取用户错误: {e}")
-                reply_obj.topic=topic_obj
             except Exception as e:
                 print(f"错误: {e}")
         if is_ElementExist(driver_reply, '//a[@title="加载下一页"]'):
             continue_link = driver_reply.find_element(By.XPATH, '//a[@title="加载下一页"]')
-            continue_link.click()
-            driver_reply.refresh()
+            try:
+                continue_link.click()
+                driver_reply.refresh()
+            except Exception as e:
+                print(f"加载出错: {e}")
         else:
             break
 
@@ -176,38 +170,45 @@ def get_user(session, driver_user, uid):
 
 # 主爬取逻辑
 def main(save_to_csv=True):
-    # 启动统计线程
-    stats_thread.start()
+    """主爬取函数
+    Args:
+        save_to_csv: 是否保存到CSV
+    """
     
     session = create_db_session()
     if not session:
         print("警告: 无法连接到数据库，仅保存到CSV")
         save_to_csv = True
-    
+
+    page=1
     try:
-        while is_ElementExist(driver, '//a[@title="加载下一页"]'):
-            if  not is_ElementExist(driver, '//a[@title="继续访问艾泽拉斯国家地理"]'):
+        while 1:  # 爬取前10页
+            driver.get(f"https://bbs.nga.cn/thread.php?fid=-7&page={page}")
+            if not is_ElementExist(driver, '//a[@title="继续访问艾泽拉斯国家地理"]'):
                 row_list = driver.find_elements(By.XPATH, '//*[@class="row1 topicrow"]')
                 row_list.extend(driver.find_elements(By.XPATH, '//*[@class="row2 topicrow"]'))
-                
+
+                page=page+1
                 for row in row_list:
                     try:
-                        link = str(row.find_element(By.CLASS_NAME, 'topic').get_attribute('href'))
-                        tid = link.split('tid=')[1]
-                        title = row.find_element(By.CLASS_NAME, 'topic').text
+                        link = str(row.find_element(By.XPATH, './/a[contains(@class, "topic")]').get_attribute('href'))
+                        # 使用 split('tid=') 和 split('&') 的组合来确保提取正确的 tid
+                        tid = link.split('tid=')[1].split('&')[0]
+
+                        title = row.find_element(By.XPATH, './/a[contains(@class, "topic")]').text
                         if title == '帖子发布或回复时间超过限制':
                             continue
               
                         poster_id = str(row.find_element(By.CLASS_NAME, 'author').get_attribute('title')).split("用户ID ")[1]
                         post_time = row.find_element(
                             By.XPATH, 
-                            '//span[contains(@class, "silver") and contains(@class, "postdate")]'
+                            './/span[contains(@class, "silver") and contains(@class, "postdate")]'
                         ).get_attribute("title")
                         re_num = row.find_element(By.CLASS_NAME, 'replies').text
                         
                         last_reply_date=row.find_element(
                             By.XPATH, 
-                            '//a[contains(@class, "replydate")]'
+                            './/a[contains(@class, "replydate")]'
                         ).get_attribute("title")
 
                         partition = '水区'
@@ -218,9 +219,6 @@ def main(save_to_csv=True):
                         # 先保存用户
                         if not session.query(User).filter_by(uid=poster_id).first():
                             user_obj=get_user(session, driver_user, poster_id)
-                            stats.increment_users()
-                        else:
-                            user_obj=session.query(User).filter_by(uid=poster_id).first()
 
                         # 再保存主题
                         # 检查主题是否已存在
@@ -229,7 +227,8 @@ def main(save_to_csv=True):
                             # 如果主题已存在且最后回复时间未更新，则跳过
                             if existing_topic.last_reply_date and last_reply_date >= existing_topic.last_reply_date :
                                 # 最后保存回复，确保外键关系
-                                existing_topic.last_reply_date=last_reply_date
+                                existing_topic.last_reply_date = last_reply_date
+                                session.add(existing_topic)  # 显式标记对象为dirty
                                 get_replies(session,driver_reply,driver_user,existing_topic)
                                 session.commit()
                             # 否则使用现有对象继续处理
@@ -238,7 +237,7 @@ def main(save_to_csv=True):
                             topic_obj = Topic(
                                 tid=tid,
                                 title=title,
-                                poster=user_obj,
+                                poster_id=poster_id,
                                 post_time=post_time,
                                 re_num=re_num,
                                 sampling_time=now_time(),
@@ -248,31 +247,39 @@ def main(save_to_csv=True):
                                 try:
                                     # 对于主题也使用merge()提高性能
                                     session.add(topic_obj)
-                                    stats.increment_topics()
                                 except Exception as e:
                                     print(f"保存主题数据失败: {e}")
-                            get_replies(session,driver_reply,driver_user,topic_obj)
+                            get_replies(session,driver_reply,driver_user,tid)
                             session.commit()
-
                     except Exception as e:
                         print(f"问题: {e}")
                         continue
-                continue_link = driver.find_element(By.XPATH, '//a[@title="加载下一页"]')
-                continue_link.click()
-                driver.refresh()
             else:
-                skip_link = driver.find_element(By.XPATH, '//a[@title="继续访问艾泽拉斯国家地理"]')
-                skip_link.click()
+                driver.refresh()
+            if page>5:
+                break
     except Exception as e:
         print(f"问题: {e}")  
     finally:
-        if session:
-            session.close()
-        stats_thread.stop()
-        time.sleep(5)
-        driver.quit()
-        driver_user.quit()
-        print("浏览器已关闭，爬取任务完成")
+        try:
+            if session:
+                session.close()
+        except Exception as e:
+            print(f"关闭资源时出错: {e}")
+        finally:
+            try:
+                driver.quit()
+            except:
+                pass
+            try:
+                driver_user.quit()
+            except:
+                pass
+            try:
+                driver_reply.quit()
+            except:
+                pass
+            print("浏览器已关闭，爬取任务完成")
 
 if __name__ == '__main__':
     main(save_to_csv=True)  # 设置为False可仅保存到数据库

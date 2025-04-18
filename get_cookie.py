@@ -1,3 +1,4 @@
+# get_cookies.py
 """
 NGA论坛Cookie获取工具
 
