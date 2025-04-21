@@ -17,6 +17,7 @@ class TopicItem(scrapy.Item):
     re_num = scrapy.Field()
     sampling_time = scrapy.Field()
     last_reply_date = scrapy.Field()
+    partition=scrapy.Field()
 
 class ReplyItem(scrapy.Item):
     rid = scrapy.Field()

@@ -1,11 +1,12 @@
+# setting.py
 BOT_NAME = 'NGA_Scrapy'
 
 SPIDER_MODULES = ['NGA_Scrapy.spiders']
 NEWSPIDER_MODULE = 'NGA_Scrapy.spiders'
 
-# 启用 Selenium 中间件
+# 启用 中间件
 DOWNLOADER_MIDDLEWARES = {
-    'NGA_Scrapy.middlewares.SeleniumMiddleware': 543,
+    'NGA_Scrapy.middlewares.PlaywrightMiddleware': 543,
 }
 
 # 配置管道
@@ -20,7 +21,6 @@ ROBOTSTXT_OBEY = False
 LOG_LEVEL = 'INFO'
 
 # 日志配置
-LOG_LEVEL = 'DEBUG'
 LOG_FILE = 'nga_spider.log'
 LOG_FILE_MAX_BYTES = 10 * 1024 * 1024  # 10MB
 LOG_FILE_BACKUP_COUNT = 5
@@ -28,12 +28,16 @@ LOG_FORMAT = '%(asctime)s [%(name)s] %(levelname)s: %(message)s'
 LOG_DATEFORMAT = '%Y-%m-%d %H:%M:%S'
 
 custom_settings = {
-    'CONCURRENT_REQUESTS': 1,
-    'DOWNLOAD_DELAY': 1,
     'LOG_LEVEL': LOG_LEVEL,
     'LOG_FILE': LOG_FILE,
     'LOG_FORMAT': LOG_FORMAT,
     'LOG_DATEFORMAT': LOG_DATEFORMAT,
     'LOG_FILE_MAX_BYTES': LOG_FILE_MAX_BYTES,
     'LOG_FILE_BACKUP_COUNT': LOG_FILE_BACKUP_COUNT,
+    'CONCURRENT_REQUESTS': 16,  # 默认 16，根据目标网站承受能力调整
+    'DOWNLOAD_DELAY': 0,     # 适当降低延迟
+    'AUTOTHROTTLE_ENABLED': True,  # 启用自动限速
+    'HTTPCACHE_ENABLED': True,
+    'HTTPCACHE_EXPIRATION_SECS': 186400,  # 缓存 1 天
 }
+

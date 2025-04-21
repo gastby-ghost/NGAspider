@@ -1,3 +1,4 @@
+# models.py
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
@@ -24,6 +25,7 @@ class Topic(Base):
     re_num = Column(String(10))
     sampling_time = Column(String(50))
     last_reply_date = Column(String(50))
+    partition=Column(String(50))  
 
 class Reply(Base):
     __tablename__ = 'reply'

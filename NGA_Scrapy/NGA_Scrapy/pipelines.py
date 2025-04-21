@@ -1,3 +1,4 @@
+# pipelines.py
 from sqlalchemy.exc import SQLAlchemyError
 from .models import User, Topic, Reply
 from .utils.db_utils import create_db_session
@@ -49,7 +50,8 @@ class NgaPipeline:
             post_time=item['post_time'],
             re_num=item['re_num'],
             sampling_time=item['sampling_time'],
-            last_reply_date=item.get('last_reply_date')
+            last_reply_date=item.get('last_reply_date'),
+            partition=item.get('partition')
         )
         self.session.merge(topic)
 
