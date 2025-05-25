@@ -13,6 +13,8 @@ DOWNLOADER_MIDDLEWARES = {
 ITEM_PIPELINES = {
     'NGA_Scrapy.pipelines.NgaPipeline': 300,
 }
+PLAYWRIGHT_POOL_SIZE = 6  # 根据CPU核心数调整（建议核心数×1.5）
+DOWNLOAD_TIMEOUT = 20     # 全局超时时间
 
 # 遵守 robots.txt 规则
 ROBOTSTXT_OBEY = False

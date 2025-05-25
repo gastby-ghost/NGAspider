@@ -1,13 +1,102 @@
-# nga_spider.py
+# # nga_spider.py
+# 以下是NGA爬虫代码的功能和特性总结，基于这些信息可以完整还原代码：
+
+# ### 1. 核心功能
+# - **主题爬取**：爬取NGA论坛水区(fid=-7)前10页的主题列表
+# - **回复爬取**：对每个主题爬取其所有回复内容
+# - **用户信息爬取**：获取发帖用户的基本信息
+# - **增量爬取**：通过比较数据库中的最后回复时间，只爬取新内容
+
+# ### 2. 主要特性
+
+# #### 数据库集成
+# - 使用SQLAlchemy ORM进行数据库操作
+# - 支持从命令行传入数据库URL(db_url参数)
+# - 使用scoped_session确保线程安全
+# - 自动初始化/关闭数据库连接
+# - 缓存主题最后回复时间减少数据库查询
+
+# #### 增量爬取机制
+# - 比较网页时间与数据库时间(`is_newer`方法)
+# - 跳过已存在的旧回复
+# - 支持多种NGA时间格式解析(`_parse_nga_time`方法)
+
+# #### 数据提取
+# - **主题信息**：标题、ID、发帖人、发帖时间、回复数、最后回复时间、分区
+# - **回复信息**：内容、推荐值、回复时间、父回复ID
+# - **用户信息**：用户组、注册日期等
+
+# #### 性能优化
+# - 主题列表页并行爬取(10页并发)
+# - 回复分页自动处理
+# - 数据库查询结果缓存
+# - 跳过无新回复的主题
+
+# #### 错误处理
+# - 全面的异常捕获(SQLAlchemyError等)
+# - 时间解析失败处理
+# - 数据库连接失败处理
+# - 详细的日志记录
+
+# #### 代码结构
+# - 使用Scrapy标准Spider结构
+# - 模块化设计(数据库操作分离)
+# - 清晰的回调方法链:
+#   `parse → parse_topic_list → parse_replies`
+
+# ### 3. 关键方法
+
+# 1. **数据库相关**:
+#    - `_init_db`: 初始化数据库连接
+#    - `get_last_reply_from_db`: 查询主题最后回复时间
+#    - `close`: 清理资源
+
+# 2. **爬取逻辑**:
+#    - `parse`: 入口点，生成主题列表页请求
+#    - `parse_topic_list`: 解析主题列表
+#    - `parse_replies`: 解析回复内容及分页
+#    - `parse_user`: 解析用户信息(当前被注释)
+
+# 3. **工具方法**:
+#    - `is_newer`: 时间比较
+#    - `_parse_nga_time`: 时间格式解析
+#    - `_now_time`: 获取当前时间
+
+# ### 4. 数据模型
+# 使用三个Scrapy Item:
+# - `TopicItem`: 存储主题信息
+# - `ReplyItem`: 存储回复信息
+# - `UserItem`: 存储用户信息
+
+# ### 5. 配置参数
+# - `name = 'nga'`
+# - `allowed_domains = ['bbs.nga.cn']`
+# - `start_urls`: 水区首页
+# - 支持从命令行传入`db_url`
+
+# ### 6. 性能考虑
+# - 数据库会话管理(scoped_session)
+# - 减少不必要的请求(通过时间比较)
+# - 并发爬取多个主题页
+# - 缓存机制减少数据库查询
+
+# ### 7. 待优化点
+# - 用户信息爬取当前被注释
+# - 可添加请求延迟控制
+# - 可增加代理支持
+# - 可添加更详细的统计信息
+
 import scrapy
 from scrapy import Request
 from ..items import TopicItem, ReplyItem, UserItem
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin
 import time
 from datetime import datetime
 from sqlalchemy.orm import scoped_session
 from sqlalchemy.exc import SQLAlchemyError
 from ..models import Base  # 确保导入Base
+import psutil
+import os
 
 class NgaSpider(scrapy.Spider):
     name = 'nga'
@@ -21,6 +110,7 @@ class NgaSpider(scrapy.Spider):
         # 数据库相关属性
         self.db_session = None
         self.db_url = kwargs.get('db_url')  # 允许从命令行传入db_url
+        self.process = psutil.Process(os.getpid())  # 初始化监控
     
     @classmethod
     def from_crawler(cls, crawler, *args, **kwargs):
@@ -52,11 +142,18 @@ class NgaSpider(scrapy.Spider):
                 self.logger.info("数据库会话已关闭")
             except Exception as e:
                 self.logger.error(f"关闭数据库会话时出错: {e}")
-        super().close(reason)
+        self.logger.info(f"关闭爬虫方式: {reason}")
+        #super().close(reason)
     
+    def print_stats(self):
+        cpu = self.process.cpu_percent(interval=1)
+        mem = self.process.memory_info().rss / 1024 / 1024
+        self.logger.debug(f"CPU: {cpu}% | Memory: {mem:.2f} MB")
+
     def parse(self, response):
         # 解析主题列表页
-        for page in range(1, 11):  # 爬取前5页
+        pageNum=11
+        for page in range(1, pageNum):  # 爬取前pageNum页
             yield Request(
                 url=f"https://bbs.nga.cn/thread.php?fid=-7&page={page}",
                 callback=self.parse_topic_list
@@ -105,7 +202,7 @@ class NgaSpider(scrapy.Spider):
                 partition=partition
             )
             yield topic_item
-            
+            #self.print_stats() 
             #self.logger.info(f"准备获取主题 {tid} 所有对应用户")
             # 请求用户信息 
             if poster_id:
@@ -123,14 +220,14 @@ class NgaSpider(scrapy.Spider):
                 meta={'uid': poster_id},
                 dont_filter=False
             )'''
-
+            #self.print_stats() 
             # 请求回复页
             yield Request(
-                url=f"https://bbs.nga.cn/read.php?tid={tid}",
+                url=f"https://bbs.nga.cn/read.php?tid={tid}&page=999",
                 callback=self.parse_replies,
                 meta={'tid': tid, 'db_last_reply': db_last_reply}
             )
-
+            #self.print_stats() 
             #self.logger.info(f"已获取主题 {tid} 所有对应数据")
 
     def get_last_reply_from_db(self, tid):
@@ -154,6 +251,25 @@ class NgaSpider(scrapy.Spider):
     def parse_replies(self, response):
         tid = response.meta['tid']
         db_last_reply = response.meta.get('db_last_reply')
+        meta={'tid': tid}
+
+        if 'last_page' not in response.meta:
+            last_page_link = response.xpath('//a[contains(@class, "invert") and @title="最后页"]/@href').get()
+            if last_page_link:
+                last_page = int(parse_qs(last_page_link.split('?')[1]).get('page', [1])[0])
+                #self.logger.info(f"最后一页{last_page}获取")
+            else:
+                page_links = [int(p.split('=')[-1]) for p in response.xpath('//a[contains(@href, "page=")]/@href').re(r'page=\d+')]
+                last_page = max(page_links) if page_links else 1
+
+            meta['last_page'] = last_page
+            meta['current_page'] = last_page
+
+        if 'current_page' in response.meta:
+            meta['current_page'] = response.meta['current_page']
+
+        new_page_flag=True
+
         replies = response.xpath('//*[@class="forumbox postbox"]')
         
         for reply in replies:
@@ -173,6 +289,7 @@ class NgaSpider(scrapy.Spider):
             # 如果设置了数据库最后回复时间，且当前回复时间不新于数据库记录，则跳过
             if db_last_reply and not self.is_newer(post_time, db_last_reply):
                 self.logger.debug(f"跳过回复 {post_id}，回复时间 {post_time} 不新于数据库记录 {db_last_reply}")
+                new_page_flag=False
                 continue
             
             parent_rid = None
@@ -210,13 +327,13 @@ class NgaSpider(scrapy.Spider):
                     dont_filter=False
                 )'''
         
-        # 处理分页
-        next_page = response.xpath('//a[@title="加载下一页"]/@href').get()
-        if next_page:
+        # 处理上一页
+        if new_page_flag and meta['current_page'] > 1:
+            meta['current_page'] = meta['current_page'] - 1
             yield Request(
-                url=urljoin(response.url, next_page),
+                url=f"https://bbs.nga.cn/read.php?tid={tid}&page={meta['current_page']}",
                 callback=self.parse_replies,
-                meta={'tid': tid, 'db_last_reply': db_last_reply}
+                meta=meta
             )
 
     # 其他方法保持不变...
