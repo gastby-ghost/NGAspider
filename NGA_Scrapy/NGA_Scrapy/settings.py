@@ -11,8 +11,14 @@ DOWNLOADER_MIDDLEWARES = {
 
 # 配置管道
 ITEM_PIPELINES = {
+    'NGA_Scrapy.pipelines.ImageDownloadPipeline': 500,
     'NGA_Scrapy.pipelines.NgaPipeline': 300,
 }
+
+# 设置图片存储路径
+IMAGES_STORE = '/download_images'
+
+
 PLAYWRIGHT_POOL_SIZE = 6  # 根据CPU核心数调整（建议核心数×1.5）
 DOWNLOAD_TIMEOUT = 20     # 全局超时时间
 
@@ -41,5 +47,6 @@ custom_settings = {
     'AUTOTHROTTLE_ENABLED': True,  # 启用自动限速
     'HTTPCACHE_ENABLED': True,
     'HTTPCACHE_EXPIRATION_SECS': 186400,  # 缓存 1 天
+    'IMAGES_PIPELINE_MAX_SIZE': 1024*1024*5  # 限制最大图片尺寸(5MB)
 }
 

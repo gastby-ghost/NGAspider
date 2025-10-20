@@ -28,3 +28,5 @@ class ReplyItem(scrapy.Item):
     poster_id = scrapy.Field()
     post_time = scrapy.Field()
     sampling_time = scrapy.Field()
+    image_urls = scrapy.Field()  # 新增图片URL字段
+    image_paths = scrapy.Field()      # 新增图片存储信息字段

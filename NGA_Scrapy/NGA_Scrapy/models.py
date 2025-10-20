@@ -1,6 +1,6 @@
 # models.py
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, UniqueConstraint,JSON
 from sqlalchemy.orm import relationship
 
 Base = declarative_base()
@@ -22,7 +22,7 @@ class Topic(Base):
     title = Column(Text)
     poster_id = Column(String(20), ForeignKey('user.uid'))
     post_time = Column(String(50))
-    re_num = Column(String(10))
+    re_num = Column(Integer)
     sampling_time = Column(String(50))
     last_reply_date = Column(String(50))
     partition=Column(String(50))  
@@ -37,9 +37,11 @@ class Reply(Base):
     tid = Column(String(20), ForeignKey('topic.tid'))
     parent_rid = Column(String(20), ForeignKey('reply.rid'))
     content = Column(Text)
-    recommendvalue = Column(String(10))
+    recommendvalue = Column(Integer)
     poster_id = Column(String(20), ForeignKey('user.uid'))
     post_time = Column(String(50))
+    image_urls = Column(JSON)  # 新增：原始图片URL列表
+    image_paths = Column(JSON)  # 新增：本地存储路径列表
     sampling_time = Column(String(50))
     
     topic = relationship("Topic")

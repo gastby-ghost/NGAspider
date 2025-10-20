@@ -1,0 +1,22 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Scrapy Debug",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "scrapy",
+            "args": [
+                "crawl",
+                "nga",
+                "--loglevel=INFO"
+            ],
+            "cwd": "${workspaceFolder}/NGA_Scrapy",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "env": {
+                "SCRAPY_SETTINGS_MODULE": "NGA_Scrapy.settings"
+            }
+        }
+    ]
+}

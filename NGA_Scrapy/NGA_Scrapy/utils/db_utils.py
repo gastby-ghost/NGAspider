@@ -17,7 +17,7 @@ def create_db_session(db_url=None):
     """
     try:
         if not db_url:
-            db_url = "sqlite:///C:/Users/19810/Desktop/NGAspider/nga.db"
+            db_url = "sqlite:///nga.db"
         engine = create_engine(db_url)
         Base.metadata.bind = engine
         Session = sessionmaker(bind=engine)

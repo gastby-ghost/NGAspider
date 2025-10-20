@@ -298,6 +298,14 @@ class NgaSpider(scrapy.Spider):
                 if quote_link and 'pid=' in quote_link:
                     parent_rid = quote_link.split('pid=')[1].split('&')[0]
             
+            # 新增图片URL提取逻辑
+            image_urls = []
+            # 提取所有img标签的src属性（包含data-srcorg备用）
+            for img in reply.xpath('.//img'):
+                src = img.xpath('@src').get()
+                if src and ('attachments' in src or 'smile' in src):
+                    image_urls.append(src)
+
             reply_item = ReplyItem(
                 rid=post_id,
                 tid=tid,
@@ -306,7 +314,8 @@ class NgaSpider(scrapy.Spider):
                 recommendvalue=recommendvalue,
                 post_time=post_time,
                 poster_id=poster_id,
-                sampling_time=self._now_time()
+                sampling_time=self._now_time(),
+                image_urls=image_urls  # 添加图片URL列表
             )
             yield reply_item
             

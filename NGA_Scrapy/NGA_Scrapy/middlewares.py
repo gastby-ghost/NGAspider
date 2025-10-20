@@ -9,6 +9,9 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 from scrapy.exceptions import NotConfigured
 from typing import Optional, Dict, List, Tuple
+from scrapy.downloadermiddlewares.retry import RetryMiddleware
+from scrapy.utils.response import response_status_message
+import random
 
 class PerformanceStats:
     """性能统计工具类"""
@@ -295,8 +298,8 @@ class PlaywrightMiddleware:
             self.browser_pool.log_pool_status()
             self.last_stat_time = time.time()
         
-        if 'nga.cn' not in request.url:
-            return None
+        if 'jpg' in request.url:
+            a=1
 
         try:
             with self.browser_pool.acquire(cookies=self.cookies) as page:
@@ -340,3 +343,4 @@ class PlaywrightMiddleware:
     def close_spider(self, spider):
         if self.browser_pool:
             self.browser_pool.close()
+
